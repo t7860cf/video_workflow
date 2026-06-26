@@ -1,0 +1,25 @@
+# Sensitive files
+ds.txt
+*.txt
+!.gitignore
+
+# Reasonix session data
+.reasonix/
+
+# Codegraph
+.codegraph/
+
+# Debug output
+dy_output.txt
+
+# One-off scripts
+tag_docs.py
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习文档阅读器</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f6f8fa;
+  color: #1f2328;
+  line-height: 1.75;
+}
+
+/* ===== Header ===== */
+.header {
+  background: #fff;
+  border-bottom: 1px solid #d0d7de;
+  padding: 12px 24px;
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap;
+}
+.header-brand {
+  font-weight: 600; font-size: 1.05rem;
+  color: #0969da; white-space: nowrap;
+}
+.header-url-input {
+  flex: 1; min-width: 200px;
+  padding: 6px 12px; border: 1px solid #d0d7de;
+  border-radius: 6px; font-size: 0.875rem;
+  outline: none;
+}
+.header-url-input:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.15); }
+.header-btn {
+  padding: 6px 16px; border: none; border-radius: 6px;
+  font-size: 0.875rem; cursor: pointer; font-weight: 500;
+  background: #0969da; color: #fff; white-space: nowrap;
+  transition: background .15s;
+}
+.header-btn:hover { background: #0556b3; }
+.header-btn.secondary {
+  background: #f6f8fa; color: #1f2328;
+  border: 1px solid #d0d7de;
+}
+.header-btn.secondary:hover { background: #eaeef2; }
+.header-status {
+  font-size: 0.8rem; color: #656d76;
+  margin-left: auto; white-space: nowrap;
+}
+
+/* ===== Main ===== */
+.main {
+  max-width: 860px; margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+.loading { text-align: center; padding: 60px 0; color: #656d76; }
+.spinner { display: inline-block; width: 32px; height: 32px;
+  border: 3px solid #d0d7de; border-top-color: #0969da;
+  border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); }}
+
+/* ===== Document Header ===== */
+.doc-header {
+  margin-bottom: 32px; padding-bottom: 24px;
+  border-bottom: 1px solid #d0d7de;
+}
+.doc-header h1 {
+  font-size: 1.75rem; font-weight: 700;
+  line-height: 1.3; margin-bottom: 8px;
+}
+.doc-meta {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  font-size: 0.8rem; color: #656d76;
+}
+
+/* ===== Markdown Content ===== */
+.markdown-body {
+  color: #1f2328;
+}
+.markdown-body h2 {
+  font-size: 1.35rem; font-weight: 600;
+  margin-top: 32px; margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e3e8ee;
+}
+.markdown-body h3 {
+  font-size: 1.1rem; font-weight: 600;
+  margin-top: 24px; margin-bottom: 8px;
+}
+.markdown-body p {
+  margin-bottom: 16px;
+}
+.markdown-body strong {
+  font-weight: 600; color: #0556b3;
+}
+.markdown-body ul, .markdown-body ol {
+  margin-bottom: 16px; padding-left: 24px;
+}
+.markdown-body li { margin-bottom: 4px; }
+.markdown-body blockquote {
+  margin: 16px 0; padding: 8px 16px;
+  border-left: 4px solid #0969da;
+  background: #f6f8fa; border-radius: 4px;
+  color: #57606a;
+}
+.markdown-body code {
+  font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+  font-size: 0.85em; padding: 2px 6px;
+  background: #eaeef2; border-radius: 4px;
+}
+.markdown-body pre {
+  margin: 16px 0; padding: 16px;
+  background: #f6f8fa; border: 1px solid #d0d7de;
+  border-radius: 8px; overflow-x: auto;
+}
+.markdown-body pre code {
+  padding: 0; background: none;
+  font-size: 0.85rem; line-height: 1.6;
+}
+.markdown-body hr {
+  margin: 32px 0; border: none;
+  border-top: 1px solid #d0d7de;
+}
+.markdown-body table {
+  width: 100%; border-collapse: collapse;
+  margin: 16px 0;
+}
+.markdown-body th, .markdown-body td {
+  padding: 8px 12px; border: 1px solid #d0d7de;
+  text-align: left; font-size: 0.9rem;
+}
+.markdown-body th { background: #f6f8fa; font-weight: 600; }
+.markdown-body a { color: #0969da; text-decoration: none; }
+.markdown-body a:hover { text-decoration: underline; }
+
+/* ===== Texts Panel ===== */
+.texts-panel {
+  display: none; margin-top: 32px;
+  padding: 16px; background: #fff;
+  border: 1px solid #d0d7de; border-radius: 8px;
+}
+.texts-panel.visible { display: block; }
+.texts-panel h3 {
+  font-size: 1rem; margin-bottom: 12px;
+  color: #656d76;
+}
+.texts-panel .text-item {
+  padding: 6px 0; border-bottom: 1px solid #f0f2f4;
+  font-size: 0.9rem; color: #57606a;
+  line-height: 1.6;
+}
+
+/* ===== Error ===== */
+.error-box {
+  text-align: center; padding: 60px 20px;
+  color: #cf222e;
+}
+.error-box .error-icon { font-size: 48px; margin-bottom: 16px; }
+.error-box .error-msg { font-size: 1rem; }
+.error-box .error-hint { margin-top: 12px; font-size: 0.875rem; color: #656d76; }
+
+/* ===== Mobile ===== */
+@media (max-width: 640px) {
+  .header { padding: 10px 16px; }
+  .main { padding: 20px 16px; }
+  .doc-header h1 { font-size: 1.4rem; }
+  .header-url-input { min-width: 150px; }
+}
+
+/* ===== Print ===== */
+@media print {
+  .header { display: none; }
+  .main { max-width: 100%; padding: 0; }
+  .doc-header { border-bottom-color: #000; }
+  .markdown-body h2 { border-bottom-color: #ccc; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="header">
+  <span class="header-brand">📖 学习文档</span>
+  <input class="header-url-input" id="urlInput" type="text"
+         placeholder="粘贴 markdown_url 或 texts_url...">
+  <button class="header-btn" onclick="loadFromInput()">加载</button>
+  <button class="header-btn secondary" onclick="toggleTexts()">原始文案</button>
+  <button class="header-btn secondary" onclick="copyMarkdown()">复制</button>
+  <a class="header-btn secondary" href="list.html" style="text-decoration:none">← 返回列表</a>
+  <span class="header-status" id="status"></span>
+</header>
+
+<!-- ===== Main ===== -->
+<div class="main" id="main">
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="margin-top:12px;">输入 markdown_url 加载文档...</p>
+  </div>
+</div>
+
+<!-- ===== Scripts ===== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+// ============================================================
+//  State
+// ============================================================
+let currentData = null;  // { title, markdown, texts }
+
+// ============================================================
+//  Init: load from ?url=
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(location.search);
+  const url = params.get('url');
+  if (url) {
+    document.getElementById('urlInput').value = url;
+    loadUrl(url);
+  }
+});
+
+// ============================================================
+//  Load
+// ============================================================
+function loadFromInput() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+  loadUrl(url);
+}
+
+async function loadUrl(url) {
+  const main = document.getElementById('main');
+  const status = document.getElementById('status');
+  status.textContent = '加载中...';
+
+  // Try to detect what kind of URL it is
+  if (url.endsWith('.md') || url.includes('markdown')) {
+    // Direct markdown file
+    showLoading('加载文档...');
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const md = await resp.text();
+      const title = extractTitle(md) || '学习文档';
+      currentData = { title, markdown: md, texts: null };
+      render(md, title, url);
+      history.replaceState(null, '', '?url=' + encodeURIComponent(url));
+      status.textContent = '✓ 已加载';
+    } catch (e) {
+      showError(`加载失败: ${e.message}`);
+      status.textContent = '✗ 失败';
+    }
+    return;
+  }
+
+  if (url.endsWith('_texts.json') || url.includes('texts')) {
+    // texts JSON URL — also fetch markdown from sibling URL
+    showLoading('加载文案...');
+    try {
+      const mdUrl = url.replace('_texts.json', '.md');
+      const [mdResp, textsResp] = await Promise.all([
+        fetch(mdUrl).catch(() => null),
+        fetch(url)
+      ]);
+      if (!textsResp.ok) throw new Error(`texts HTTP ${textsResp.status}`);
+      const texts = await textsResp.json();
+      let md = '';
+      let title = '学习文档';
+      if (mdResp && mdResp.ok) {
+        md = await mdResp.text();
+        title = extractTitle(md) || '学习文档';
+      }
+      currentData = { title, markdown: md, texts };
+      if (md) {
+        render(md, title, mdUrl);
+      } else {
+        showEmpty('未找到对应的 markdown 文件');
+      }
+      history.replaceState(null, '', '?url=' + encodeURIComponent(url));
+      status.textContent = '✓ 已加载';
+    } catch (e) {
+      showError(`加载失败: ${e.message}`);
+      status.textContent = '✗ 失败';
+    }
+    return;
+  }
+
+  // Generic URL — try as markdown first, then as job poll
+  showLoading('加载中...');
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    // Check if it's JSON (job poll response)
+    try {
+      const data = JSON.parse(text);
+      if (data.markdown_url) {
+        // Redirect to the markdown URL
+        loadUrl(data.markdown_url);
+        return;
+      }
+      if (data.markdown) {
+        const title = data.title || extractTitle(data.markdown) || '学习文档';
+        currentData = { title, markdown: data.markdown, texts: data.texts };
+        render(data.markdown, title, url);
+        status.textContent = '✓ 已加载';
+        return;
+      }
+    } catch (_) { /* not JSON, treat as markdown */ }
+    // Treat as markdown text
+    const title = extractTitle(text) || '学习文档';
+    currentData = { title, markdown: text, texts: null };
+    render(text, title, url);
+    status.textContent = '✓ 已加载';
+  } catch (e) {
+    showError(`加载失败: ${e.message}`);
+    status.textContent = '✗ 失败';
+  }
+}
+
+// ============================================================
+//  Render
+// ============================================================
+function render(md, title, sourceUrl) {
+  const main = document.getElementById('main');
+  const html = marked.parse(md);
+
+  // Highlight code blocks after render
+  setTimeout(() => {
+    document.querySelectorAll('.markdown-body pre code').forEach(block => {
+      hljs.highlightElement(block);
+    });
+  }, 0);
+
+  main.innerHTML = `
+    <div class="doc-header">
+      <h1>${escapeHtml(title)}</h1>
+      <div id="readerTags" style="margin:6px 0 8px;"></div>
+      <div class="doc-meta">
+        <span>📄 <a href="${escapeHtml(sourceUrl || '')}" target="_blank">源文件</a></span>
+        <span>📝 ${countChars(md)} 字</span>
+      </div>
+    </div>
+    <div class="markdown-body">${html}</div>
+    <div class="texts-panel" id="textsPanel"></div>
+  `;
+
+  // Try to fetch tags (format: 大类,小类)
+  const tagsUrl = sourceUrl.replace(/\.md$/, '_tags.txt');
+  fetch(tagsUrl).then(r => r.text()).then(t => {
+    const parts = t.split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length) {
+      const cat = parts[0];
+      const sub = parts[1] || '';
+      document.getElementById('readerTags').innerHTML =
+        `<span class="tag-badge" style="padding:2px 10px;font-size:0.78rem;border-radius:10px;font-weight:600;background:#e8f0fe;color:#0969da;">${escapeHtml(cat)}</span>` +
+        (sub ? ` <span class="tag-badge" style="padding:2px 10px;font-size:0.78rem;border-radius:10px;font-weight:500;background:#f0f4f8;color:#57606a;">${escapeHtml(sub)}</span>` : '');
+    }
+  }).catch(() => {});
+}
+
+function showLoading(msg) {
+  document.getElementById('main').innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p style="margin-top:12px;">${escapeHtml(msg)}...</p>
+    </div>
+  `;
+}
+
+function showError(msg) {
+  document.getElementById('main').innerHTML = `
+    <div class="error-box">
+      <div class="error-icon">⚠️</div>
+      <div class="error-msg">${escapeHtml(msg)}</div>
+      <div class="error-hint">检查 URL 是否正确，或重新提交视频处理</div>
+    </div>
+  `;
+}
+
+function showEmpty(msg) {
+  document.getElementById('main').innerHTML = `
+    <div class="error-box">
+      <div class="error-icon">📭</div>
+      <div class="error-msg">${escapeHtml(msg)}</div>
+    </div>
+  `;
+}
+
+// ============================================================
+//  Actions
+// ============================================================
+function toggleTexts() {
+  const panel = document.getElementById('textsPanel');
+  if (!panel) return;
+  if (panel.classList.contains('visible')) {
+    panel.classList.remove('visible');
+    panel.innerHTML = '';
+    return;
+  }
+  if (!currentData || !currentData.texts || currentData.texts.length === 0) {
+    panel.innerHTML = '<p style="color:#656d76;">暂无原始文案</p>';
+    panel.classList.add('visible');
+    return;
+  }
+  let html = '<h3>📝 原始文案 (' + currentData.texts.length + ' 句)</h3>';
+  currentData.texts.forEach((t, i) => {
+    html += `<div class="text-item">${i+1}. ${escapeHtml(t)}</div>`;
+  });
+  panel.innerHTML = html;
+  panel.classList.add('visible');
+}
+
+function copyMarkdown() {
+  if (!currentData || !currentData.markdown) {
+    alert('还没有文档内容');
+    return;
+  }
+  navigator.clipboard.writeText(currentData.markdown).then(() => {
+    document.getElementById('status').textContent = '✓ 已复制';
+    setTimeout(() => { document.getElementById('status').textContent = ''; }, 2000);
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = currentData.markdown;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    document.getElementById('status').textContent = '✓ 已复制';
+  });
+}
+
+// ============================================================
+//  Helpers
+// ============================================================
+function extractTitle(md) {
+  const m = md.match(/^#\s+(.+)/m);
+  return m ? m[1].trim() : null;
+}
+
+function countChars(s) {
+  const chars = s.replace(/\s/g, '').length;
+  if (chars < 1000) return chars;
+  return (chars / 1000).toFixed(1) + 'k';
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>

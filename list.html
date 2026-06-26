@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习文档列表</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f6f8fa; color: #1f2328;
+  line-height: 1.6;
+}
+
+/* Header */
+.header {
+  background: #fff; border-bottom: 1px solid #d0d7de;
+  padding: 16px 24px; position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 12px;
+}
+.header-title { font-size: 1.15rem; font-weight: 600; color: #0969da; }
+.header-count { font-size: 0.85rem; color: #656d76; margin-left: auto; }
+.header-refresh {
+  padding: 4px 12px; border: 1px solid #d0d7de;
+  border-radius: 6px; background: #fff; cursor: pointer;
+  font-size: 0.85rem; color: #1f2328;
+}
+.header-refresh:hover { background: #f6f8fa; }
+
+/* Main */
+.main { max-width: 860px; margin: 0 auto; padding: 24px; }
+
+/* Loading */
+.loading { text-align: center; padding: 60px 0; color: #656d76; }
+.spinner {
+  display: inline-block; width: 28px; height: 28px;
+  border: 3px solid #d0d7de; border-top-color: #0969da;
+  border-radius: 50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); }}
+
+/* Empty */
+.empty { text-align: center; padding: 60px 0; color: #656d76; }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Document Card */
+.doc-card {
+  background: #fff; border: 1px solid #d0d7de;
+  border-radius: 8px; padding: 16px 20px;
+  margin-bottom: 12px; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.doc-card:hover {
+  border-color: #0969da;
+  box-shadow: 0 1px 8px rgba(9,105,218,0.1);
+}
+.doc-card.deleting { opacity: 0.4; pointer-events: none; }
+.doc-icon {
+  flex-shrink: 0; font-size: 24px; width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: #e8f0fe; border-radius: 8px;
+}
+.doc-content { flex: 1; min-width: 0; }
+.doc-title {
+  font-size: 1rem; font-weight: 600; color: #1f2328;
+  margin-bottom: 4px; line-height: 1.4;
+}
+.doc-meta {
+  font-size: 0.8rem; color: #656d76;
+  display: flex; gap: 12px; flex-wrap: wrap;
+}
+
+/* Search */
+.search-box {
+  width: 100%; padding: 8px 14px;
+  border: 1px solid #d0d7de; border-radius: 8px;
+  font-size: 0.9rem; margin-bottom: 16px;
+  outline: none;
+}
+.search-box:focus {
+  border-color: #0969da;
+  box-shadow: 0 0 0 3px rgba(9,105,218,0.12);
+}
+
+.delete-btn {
+  flex-shrink: 0; border: none; background: none;
+  font-size: 16px; cursor: pointer; padding: 4px 6px;
+  border-radius: 6px; opacity: 0.4;
+  transition: opacity .15s, background .15s;
+}
+.doc-card:hover .delete-btn { opacity: 0.8; }
+.delete-btn:hover { opacity: 1 !important; background: #fde8e8; }
+
+/* Submit bar */
+.submit-bar {
+  display: flex; gap: 8px; margin-bottom: 16px;
+  background: #fff; border: 1px solid #d0d7de;
+  border-radius: 8px; padding: 12px 16px;
+  align-items: center;
+}
+.submit-bar-input {
+  flex: 1; border: 1px solid #d0d7de;
+  border-radius: 6px; padding: 8px 12px;
+  font-size: 0.875rem; outline: none;
+}
+.submit-bar-input:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.12); }
+.submit-btn {
+  padding: 8px 20px; border: none; border-radius: 6px;
+  background: #0969da; color: #fff; font-size: 0.875rem;
+  cursor: pointer; font-weight: 500; white-space: nowrap;
+}
+.submit-btn:hover { background: #0556b3; }
+.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.submit-status {
+  font-size: 0.8rem; color: #656d76;
+  margin-left: 8px; white-space: nowrap;
+}
+
+/* Mode tabs */
+.mode-tabs {
+  display: flex; gap: 0; margin-bottom: 8px;
+  border: 1px solid #d0d7de; border-radius: 6px; overflow: hidden;
+}
+.mode-tab {
+  padding: 6px 16px; font-size: 0.8rem; cursor: pointer;
+  background: #fff; color: #656d76; border: none; font-weight: 500;
+}
+.mode-tab.active { background: #0969da; color: #fff; }
+.mode-tab:not(.active):hover { background: #f6f8fa; }
+
+/* Batch bar */
+.batch-bar {
+  display: none; gap: 8px; margin-bottom: 16px;
+  background: #fff; border: 1px solid #d0d7de;
+  border-radius: 8px; padding: 12px 16px;
+  align-items: center; flex-wrap: wrap;
+}
+.batch-bar.visible { display: flex; }
+
+/* Tag badges */
+.tag-badge {
+  display: inline-block; padding: 2px 8px; margin: 1px 3px 1px 0;
+  font-size: 0.7rem; border-radius: 10px; font-weight: 500;
+  background: #e8f0fe; color: #0969da; white-space: nowrap;
+}
+
+/* Tag filter bar */
+.tag-filter {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  padding: 0 4px;
+}
+.tag-filter-btn {
+  padding: 3px 12px; border: 1px solid #d0d7de;
+  border-radius: 12px; font-size: 0.78rem; cursor: pointer;
+  background: #fff; color: #57606a; white-space: nowrap;
+  transition: all .15s;
+}
+.tag-filter-btn:hover { border-color: #0969da; color: #0969da; }
+.tag-filter-btn.active { background: #0969da; color: #fff; border-color: #0969da; }
+
+.batch-bar-input { flex: 1; min-width: 200px;
+  border: 1px solid #d0d7de; border-radius: 6px;
+  padding: 8px 12px; font-size: 0.875rem; outline: none; }
+.batch-bar-input:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.12); }
+.batch-count-input {
+  width: 70px; border: 1px solid #d0d7de; border-radius: 6px;
+  padding: 8px 8px; font-size: 0.875rem; text-align: center; outline: none;
+}
+.batch-count-input:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.12); }
+
+/* Batch progress */
+.batch-progress {
+  display: none; margin-bottom: 16px;
+  background: #fff; border: 1px solid #d0d7de;
+  border-radius: 8px; padding: 16px; 
+}
+.batch-progress.visible { display: block; }
+.batch-progress-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
+.batch-progress-title { font-weight: 600; font-size: 0.9rem; }
+.batch-progress-status { font-size: 0.8rem; color: #656d76; }
+.batch-progress-current {
+  font-size: 0.8rem; color: #0969da; margin-bottom: 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.batch-progress-bar {
+  width: 100%; height: 6px; background: #eaeef2;
+  border-radius: 3px; overflow: hidden;
+}
+.batch-progress-fill {
+  height: 100%; background: #0969da; border-radius: 3px;
+  transition: width .5s ease;
+}
+
+@media (max-width: 640px) {
+  .main { padding: 16px; }
+  .header { padding: 12px 16px; }
+  .doc-card { padding: 12px 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-title">📚 学习文档</span>
+  <span class="header-count" id="count">加载中...</span>
+  <button class="header-refresh" onclick="loadList()">🔄</button>
+</div>
+
+<div class="main">
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('single')">单个视频</button>
+    <button class="mode-tab" onclick="switchMode('batch')">批量拉取</button>
+  </div>
+
+  <div class="submit-bar" id="singleBar">
+    <input class="submit-bar-input" id="urlInput" type="text"
+           placeholder="粘贴视频 URL，提交后生成文档..." onkeydown="if(event.key==='Enter')submitVideo()">
+    <button class="submit-btn" id="submitBtn" onclick="submitVideo()">生成文档</button>
+    <span class="submit-status" id="submitStatus"></span>
+  </div>
+
+  <div class="batch-bar" id="batchBar">
+    <input class="batch-bar-input" id="authorInput" type="text"
+           placeholder="粘贴抖音/博主主页链接，如 https://www.douyin.com/user/xxx">
+    <input class="batch-count-input" id="countInput" type="number" value="10" min="1" max="200">
+    <span style="font-size:0.8rem;color:#656d76;">篇</span>
+    <button class="submit-btn" id="batchBtn" onclick="startBatch()">批量拉取</button>
+    <span class="submit-status" id="batchStatus"></span>
+  </div>
+
+  <div class="batch-progress" id="batchProgress">
+    <div class="batch-progress-header">
+      <span class="batch-progress-title" id="bpTitle">批量处理</span>
+      <span class="batch-progress-status" id="bpStatus">准备中...</span>
+    </div>
+    <div class="batch-progress-current" id="bpCurrent"></div>
+    <div class="batch-progress-bar">
+      <div class="batch-progress-fill" id="bpFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <input class="search-box" id="searchBox" type="text"
+         placeholder="搜索文档标题..." oninput="filterDocs()">
+  <div class="tag-filter" id="tagFilter"></div>
+  <div id="list"></div>
+</div>
+
+<script>
+const READER_PAGE = 'reader.html';
+let allDocs = [];
+
+document.addEventListener('DOMContentLoaded', loadList);
+document.getElementById('searchBox').addEventListener('keydown', e => {
+  if (e.key === 'Enter') filterDocs();
+});
+
+async function loadList() {
+  const list = document.getElementById('list');
+  const count = document.getElementById('count');
+  list.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  count.textContent = '加载中...';
+
+  try {
+    const resp = await fetch('/list');
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error || '加载失败');
+    allDocs = data.docs || [];
+    count.textContent = allDocs.length + ' 篇文档';
+    renderDocs(allDocs);
+  } catch (e) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+    count.textContent = '加载失败';
+  }
+}
+
+function renderDocs(docs) {
+  const list = document.getElementById('list');
+  const tagFilter = document.getElementById('tagFilter');
+  if (docs.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>暂无文档</p></div>';
+    tagFilter.innerHTML = '';
+    return;
+  }
+
+  // Build categories for filter bar
+  let cats = new Set();
+  docs.forEach(d => { if (d.tags && d.tags[0]) cats.add(d.tags[0]); });
+  cats = ['全部', ...Array.from(cats).sort()];
+  const activeTag = document.querySelector('.tag-filter-btn.active');
+  const selectedCat = activeTag ? activeTag.dataset.tag : '全部';
+  tagFilter.innerHTML = cats.map(t =>
+    `<button class="tag-filter-btn ${t === selectedCat ? 'active' : ''}" data-tag="${t}" onclick="selectTag('${t}')">${t}</button>`
+  ).join('');
+
+  let filtered = selectedCat === '全部' ? docs : docs.filter(d => d.tags && d.tags[0] === selectedCat);
+
+  // Group by category
+  const groups = {};
+  filtered.forEach(d => {
+    const cat = (d.tags && d.tags[0]) || '未分类';
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(d);
+  });
+
+  const time = ts => new Date(ts * 1000).toLocaleString('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+
+  const count = document.getElementById('count');
+  count.textContent = docs.length + ' 篇文档' + (filtered.length < docs.length ? ` (${selectedCat} ${filtered.length}篇)` : '');
+
+  if (Object.keys(groups).length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>暂无文档</p></div>';
+    return;
+  }
+
+  let html = '';
+  for (const [cat, items] of Object.entries(groups)) {
+    html += `<div style="font-size:0.9rem;font-weight:600;color:#57606a;padding:8px 4px 4px;border-bottom:1px solid #e3e8ee;margin:12px 0 8px;">📁 ${escapeHtml(cat)}</div>`;
+    items.forEach(d => {
+      const sub = (d.tags && d.tags[1]) || '';
+      html += `
+        <div class="doc-card" onclick="openDoc('${d.markdown_url}')">
+          <div class="doc-icon">📄</div>
+          <div class="doc-content">
+            <div class="doc-title">${escapeHtml(d.title)}</div>
+            ${sub ? `<span class="tag-badge">${escapeHtml(sub)}</span>` : ''}
+            <div class="doc-meta">
+              <span>${time(d.created)}</span>
+            </div>
+          </div>
+          <button class="delete-btn" onclick="event.stopPropagation();deleteDoc('${d.id}',this)" title="删除">🗑️</button>
+        </div>
+      `;
+    });
+  }
+  list.innerHTML = html;
+}
+
+function filterDocs() {
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  const filtered = q ? allDocs.filter(d => d.title.toLowerCase().includes(q)) : allDocs;
+  renderDocs(filtered);
+}
+
+function selectTag(tag) {
+  document.querySelectorAll('.tag-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.tag === tag));
+  renderDocs(allDocs);
+}
+
+function openDoc(url) {
+  window.location.href = READER_PAGE + '?url=' + encodeURIComponent(url);
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+async function deleteDoc(id, btn) {
+  if (!confirm('确定删除这篇文档？')) return;
+
+  const card = btn.closest('.doc-card');
+  card.classList.add('deleting');
+
+  try {
+    const resp = await fetch('/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error || '删除失败');
+
+    // Remove card with animation
+    card.style.transition = 'all .3s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(20px)';
+    setTimeout(() => {
+      card.remove();
+      const count = document.getElementById('count');
+      const remaining = document.querySelectorAll('.doc-card').length;
+      count.textContent = remaining + ' 篇文档';
+      allDocs = allDocs.filter(d => d.id !== id);
+      // Show empty state if none left
+      if (remaining === 0) {
+        document.getElementById('list').innerHTML =
+          '<div class=\"empty\"><div class=\"empty-icon\">📭</div><p>暂无文档</p></div>';
+      }
+    }, 300);
+  } catch (e) {
+    card.classList.remove('deleting');
+    alert('删除失败: ' + e.message);
+  }
+}
+
+function switchMode(mode) {
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.textContent.includes(mode === 'single' ? '单个' : '批量')));
+  document.getElementById('singleBar').style.display = mode === 'single' ? 'flex' : 'none';
+  document.getElementById('batchBar').classList.toggle('visible', mode === 'batch');
+}
+
+async function startBatch() {
+  const authorUrl = document.getElementById('authorInput').value.trim();
+  if (!authorUrl) return;
+  const count = parseInt(document.getElementById('countInput').value) || 10;
+  const btn = document.getElementById('batchBtn');
+  const status = document.getElementById('batchStatus');
+  const progress = document.getElementById('batchProgress');
+  const bpTitle = document.getElementById('bpTitle');
+  const bpStatus = document.getElementById('bpStatus');
+  const bpCurrent = document.getElementById('bpCurrent');
+  const bpFill = document.getElementById('bpFill');
+
+  btn.disabled = true;
+  status.textContent = '提交中...';
+  progress.classList.add('visible');
+  bpTitle.textContent = '正在获取视频列表';
+  bpStatus.textContent = '0%';
+  bpCurrent.textContent = '';
+  bpFill.style.width = '0%';
+
+  try {
+    const resp = await fetch('/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ author_url: authorUrl, count, provider: 'deepseek' }),
+    });
+    const data = await resp.json();
+    if (!data.ok || !data.batch_id) throw new Error(data.error || '提交失败');
+    status.textContent = '处理中';
+
+    let polling = true;
+    while (polling) {
+      await new Promise(r => setTimeout(r, 3000));
+      const poll = await fetch('/batch/' + data.batch_id);
+      const state = await poll.json();
+
+      const total = state.total || 0;
+      const completed = state.completed || 0;
+      const failed = state.failed || 0;
+      const pct = total > 0 ? Math.round((completed + failed) / total * 100) : 0;
+
+      bpTitle.textContent = `批量处理 (${completed + failed}/${total})`;
+      bpStatus.textContent = state.status === 'listing' ? '获取列表...' : `${pct}%`;
+      bpCurrent.textContent = state.current || '';
+      bpFill.style.width = pct + '%';
+
+      if (state.status === 'done' || state.status === 'error') {
+        polling = false;
+        if (state.status === 'done') {
+          status.textContent = `✓ ${completed} 成功, ${failed} 失败`;
+          loadList();  // Refresh list
+        } else {
+          status.textContent = '✗ ' + (state.current || '失败');
+        }
+        setTimeout(() => { progress.classList.remove('visible'); }, 10000);
+      }
+    }
+  } catch (e) {
+    status.textContent = '✗ ' + e.message;
+    bpCurrent.textContent = '失败: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { status.textContent = ''; }, 5000);
+  }
+}
+
+async function submitVideo() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+  const btn = document.getElementById('submitBtn');
+  const status = document.getElementById('submitStatus');
+  btn.disabled = true;
+  status.textContent = '提交中...';
+
+  try {
+    const resp = await fetch('/summarize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video_url: url, provider: 'deepseek' }),
+    });
+    const data = await resp.json();
+    if (!data.ok || !data.job_id) throw new Error(data.error || '提交失败');
+    status.textContent = '处理中...';
+
+    // Poll
+    let done = false;
+    let attempts = 0;
+    while (!done && attempts < 60) {
+      await new Promise(r => setTimeout(r, 3000));
+      attempts++;
+      const poll = await fetch('/summarize/' + data.job_id);
+      const state = await poll.json();
+      if (state.ready) {
+        done = true;
+        if (state.ok) {
+          status.textContent = '✓ 完成';
+          document.getElementById('urlInput').value = '';
+          loadList();  // Refresh list
+        } else {
+          throw new Error(state.error || '处理失败');
+        }
+      }
+    }
+    if (!done) throw new Error('处理超时');
+  } catch (e) {
+    status.textContent = '✗ ' + e.message;
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { status.textContent = ''; }, 5000);
+  }
+}
+</script>
+</body>
+</html>
